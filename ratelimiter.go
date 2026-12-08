@@ -25,7 +25,7 @@ import "time"
 // RateLimiter limits calls to at most n calls in a given time.Duration
 type RateLimiter struct {
 	t  time.Duration
-	ch chan *time.Timer
+	ch chan time.Time
 }
 
 // NewRateLimiter constructs a rate limiter given a count and duration
@@ -35,21 +35,25 @@ func New(n int, t time.Duration) RateLimiter {
 	}
 	r := RateLimiter{
 		t:  t,
-		ch: make(chan *time.Timer, n),
+		ch: make(chan time.Time, n),
 	}
 	for i := 0; i < n; i++ {
-		r.ch <- time.NewTimer(0)
+		r.ch <- time.Time{}
 	}
 	return r
 }
 
 // Limit will only return n times within t duration. If called more frequently
-// it blocks until the limit is satisfied
+// it blocks until the limit is satisfied. Periods are scheduled from when each
+// was due, not from when Limit returned, so wakeup latency does not accumulate.
 func (r RateLimiter) Limit() {
 	if r.ch == nil {
 		return
 	}
-	t := <-r.ch
-	<-t.C
-	r.ch <- time.NewTimer(r.t)
+	due := <-r.ch
+	if now := time.Now(); due.Before(now) {
+		due = now
+	}
+	time.Sleep(time.Until(due))
+	r.ch <- due.Add(r.t)
 }

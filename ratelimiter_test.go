@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/charles-haynes/ratelimiter"
+	"github.com/cehbz/ratelimiter"
 )
 
 func TestEmptyLimiterDoesNotLimit(t *testing.T) {

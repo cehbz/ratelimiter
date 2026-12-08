@@ -1,1 +1,1 @@
-module github.com/charles-haynes/ratelimiter
+module github.com/cehbz/ratelimiter
